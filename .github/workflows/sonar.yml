@@ -1,0 +1,65 @@
+name: sonar-pr7
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    services:
+      sonarqube:
+        image: sonarqube:community
+        ports:
+          - 9000:9000
+        env:
+          SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: wait for SonarQube
+        run: |
+          for i in $(seq 1 90); do
+            status=$(curl -s http://localhost:9000/api/system/status | jq -r .status || true)
+            echo "status: $status"
+            [ "$status" = "UP" ] && break
+            sleep 5
+          done
+
+      - name: password and token
+        run: |
+          SQ_PASS="Lab7-$(openssl rand -hex 8)-Z41"
+          echo "::add-mask::$SQ_PASS"
+          curl -s -u admin:admin -X POST "http://localhost:9000/api/users/change_password" \
+            --data-urlencode "login=admin" --data-urlencode "previousPassword=admin" --data-urlencode "password=$SQ_PASS"
+          SQ_TOKEN=$(curl -s -u "admin:$SQ_PASS" -X POST "http://localhost:9000/api/user_tokens/generate" -d "name=pr7" | jq -r .token)
+          echo "::add-mask::$SQ_TOKEN"
+          echo "SQ_PASS=$SQ_PASS" >> "$GITHUB_ENV"
+          echo "SQ_TOKEN=$SQ_TOKEN" >> "$GITHUB_ENV"
+
+      - name: playwright
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium > /dev/null
+          mkdir -p shots
+
+      - name: analysis before fix
+        run: |
+          cp -r ci /tmp/ci
+          git checkout -q before-fix
+          bash /tmp/ci/scan.sh before
+          python /tmp/ci/shots.py before
+
+      - name: analysis after fix
+        run: |
+          git checkout -q ${{ github.sha }}
+          bash ci/scan.sh after
+          python ci/shots.py after
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonar-shots
+          path: shots/
