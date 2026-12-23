@@ -40,6 +40,13 @@ jobs:
           echo "SQ_PASS=$SQ_PASS" >> "$GITHUB_ENV"
           echo "SQ_TOKEN=$SQ_TOKEN" >> "$GITHUB_ENV"
 
+      - name: quality profile
+        run: |
+          curl -s -u "$SQ_TOKEN:" -X POST "http://localhost:9000/api/qualityprofiles/set_default" \
+            --data-urlencode "language=py" --data-urlencode "qualityProfile=Sonar way comprehensive"
+          curl -s -u "$SQ_TOKEN:" "http://localhost:9000/api/qualityprofiles/search?language=py" \
+            | jq -r '.profiles[] | "\(.name): \(.activeRuleCount) rules, default=\(.isDefault)"'
+
       - name: playwright
         run: |
           pip install -q playwright

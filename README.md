@@ -20,6 +20,9 @@ docker run -d --name sonarqube -p 9000:9000 sonarqube:community
 sonar-scanner -Dsonar.host.url=http://localhost:9000 -Dsonar.token=ТОКЕН
 ```
 
+У SonarQube 26.12 для Python за замовчуванням стоїть скорочений профіль `Sonar way core`, який не бачить
+невикористані параметри і складність функцій. Тому workflow вмикає профіль `Sonar way comprehensive`.
+
 Параметри проєкту лежать у `sonar-project.properties`. Workflow `.github/workflows/sonar.yml` піднімає
 той самий контейнер SonarQube, аналізує спочатку `before-fix`, потім `main`, і зберігає скріншоти
 дашборду в артефакт `sonar-shots`.

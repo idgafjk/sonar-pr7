@@ -39,7 +39,7 @@ def summarize(students):
     validate(students)
     rated = {name: average(marks) for name, marks in students.items() if marks}
     all_marks = [m for marks in students.values() for m in marks]
-    counts = {title: 0 for _, title in LEVELS}
+    counts = dict.fromkeys((title for _, title in LEVELS), 0)
     for avg in rated.values():
         counts[level_of(avg)] += 1
     best = max(rated, key=rated.get) if rated else None
